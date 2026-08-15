@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud Kitchen — App Features Presentation</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--indigo:#5146d8;--teal:#11a6a0;--green:#48ae78;--orange:#e8913a;--ink:#1a1a2e;--muted:#6b7280;--line:#e5e7eb;--soft:#f4f3ff}
+
+  body{font-family:'Inter',sans-serif;background:#0d0d1f;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden}
+
+  #stage{position:relative;width:1280px;height:720px;overflow:hidden;border-radius:14px;box-shadow:0 40px 100px rgba(0,0,0,.7);transform-origin:center center}
+
+  .slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:60px 80px;opacity:0;pointer-events:none;transition:opacity .4s ease,transform .4s ease;transform:translateX(50px)}
+  .slide.active{opacity:1;pointer-events:all;transform:translateX(0)}
+  .slide.exit{opacity:0;transform:translateX(-50px)}
+
+  /* Controls */
+  #controls{display:flex;align-items:center;gap:14px;margin-top:18px}
+  .cb{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff;padding:8px 20px;border-radius:8px;font-family:'Inter',sans-serif;font-size:.8rem;font-weight:600;cursor:pointer;transition:background .2s}
+  .cb:hover{background:rgba(255,255,255,.18)}
+  .cb:disabled{opacity:.25;cursor:default}
+  #ctr{color:rgba(255,255,255,.4);font-size:.78rem;min-width:70px;text-align:center}
+  #fsb{background:var(--indigo);border:none;color:#fff;padding:8px 16px;border-radius:8px;font-family:'Inter',sans-serif;font-size:.8rem;font-weight:600;cursor:pointer}
+  #fsb:hover{background:#3e34c0}
+  #dots{display:flex;gap:6px;margin-top:11px;flex-wrap:wrap;justify-content:center;max-width:300px}
+  .dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.2);cursor:pointer;transition:background .2s,transform .2s}
+  .dot.on{background:var(--indigo);transform:scale(1.35)}
+
+  /* Shared helpers */
+  .tag{font-size:.62rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px}
+  .itag{color:var(--indigo)} .ttag{color:#a8f0e5} .wtag{color:#a5b4fc} .gtag{color:#6ee7b7}
+  h2{font-size:2.4rem;font-weight:900;letter-spacing:-.04em;line-height:1.1;margin-bottom:10px}
+  .lead{font-size:.93rem;margin-bottom:32px}
+  .dm{color:var(--muted)} .lm{color:rgba(255,255,255,.55)}
+  .nm{position:absolute;bottom:20px;right:26px;font-size:.58rem;font-weight:700;opacity:.18;letter-spacing:.1em}
+
+  /* ── S1: Cover ── */
+  .s1{background:linear-gradient(135deg,#14143a 0%,#26246b 55%,#14143a 100%);color:#fff;align-items:flex-start;overflow:hidden}
+  .s1::before{content:'';position:absolute;width:550px;height:550px;background:radial-gradient(circle,rgba(81,70,216,.4) 0%,transparent 70%);top:-160px;right:-80px;border-radius:50%;pointer-events:none}
+  .s1 .pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);padding:6px 15px;border-radius:30px;font-size:.7rem;font-weight:600;letter-spacing:.08em;color:#a8f0e5;margin-bottom:24px;position:relative;z-index:1}
+  .s1 h1{font-size:4rem;font-weight:900;line-height:1.04;letter-spacing:-.045em;margin-bottom:18px;position:relative;z-index:1;max-width:680px}
+  .s1 h1 em{font-style:normal;color:#a5b4fc}
+  .s1 p{font-size:.97rem;color:rgba(255,255,255,.6);max-width:500px;line-height:1.65;position:relative;z-index:1}
+  .s1 .roles{display:flex;gap:14px;margin-top:36px;position:relative;z-index:1}
+  .rb{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);padding:10px 16px;border-radius:12px;font-size:.8rem;font-weight:600;color:#fff}
+  .s1 .bigicon{position:absolute;right:85px;top:50%;transform:translateY(-50%);font-size:8rem;z-index:1;filter:drop-shadow(0 20px 40px rgba(81,70,216,.4))}
+
+  /* ── S2: Problem ── */
+  .s2{background:#f8f7ff}
+  .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .pc{padding:24px 20px;border-radius:16px;border:1px solid var(--line);background:#fff;position:relative;overflow:hidden}
+  .pc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--indigo)}
+  .pc .ico{font-size:2rem;margin-bottom:12px}
+  .pc h4{font-size:.9rem;font-weight:800;margin-bottom:7px;color:var(--ink)}
+  .pc p{font-size:.76rem;color:var(--muted);line-height:1.55}
+
+  /* ── S3: Solution ── */
+  .s3{background:linear-gradient(135deg,#14143a 0%,#24224e 100%);color:#fff}
+  .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .si{display:flex;gap:14px;align-items:flex-start;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px}
+  .sii{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;flex-shrink:0}
+  .ii{background:rgba(81,70,216,.35)} .it{background:rgba(17,166,160,.25)} .ig{background:rgba(72,174,120,.25)} .io{background:rgba(232,145,58,.25)}
+  .si h4{font-size:.88rem;font-weight:700;margin-bottom:5px}
+  .si p{font-size:.74rem;color:rgba(255,255,255,.5);line-height:1.5}
+
+  /* ── S4: Customer Features ── */
+  .s4{background:#fff}
+  .cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+  .cf{padding:20px 18px;border-radius:16px;border:1px solid var(--line);background:#fafafa;position:relative;overflow:hidden}
+  .cf::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--indigo)}
+  .cf .ico{font-size:1.7rem;margin-bottom:10px}
+  .cf h4{font-size:.88rem;font-weight:800;margin-bottom:6px;color:var(--ink)}
+  .cf p{font-size:.73rem;color:var(--muted);line-height:1.5}
+  .chip{display:inline-block;margin-top:9px;background:var(--soft);color:var(--indigo);font-size:.58rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:3px 8px;border-radius:6px}
+
+  /* ── S5: Discovery ── */
+  .s5{background:var(--soft)}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+  .feat-list{display:flex;flex-direction:column;gap:16px}
+  .fi{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+  .fii{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:1.2rem;flex-shrink:0;background:#ebe8ff}
+  .fi h4{font-size:.88rem;font-weight:800;margin-bottom:4px;color:var(--ink)}
+  .fi p{font-size:.73rem;color:var(--muted);line-height:1.5}
+  .mockup{background:linear-gradient(135deg,#ebe8ff,#d4f5f3);border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px;min-height:380px}
+  .mk{background:#fff;border-radius:14px;width:100%;padding:14px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+  .mk-head{font-size:.7rem;font-weight:800;color:var(--ink);margin-bottom:10px}
+  .mk-row{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.65rem}
+  .mk-row:last-child{border:none}
+  .mk-e{font-size:1.3rem}
+  .mk-row b{font-size:.68rem;display:block;color:var(--ink)}
+  .mk-row small{font-size:.57rem;color:var(--muted)}
+  .mk-row em{margin-left:auto;font-style:normal;font-size:.62rem;color:var(--indigo);font-weight:700}
+
+  /* ── S6: Ordering ── */
+  .s6{background:#fff}
+  .osteps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+  .osteps::before{content:'';position:absolute;top:34px;left:11%;right:11%;height:2px;background:linear-gradient(90deg,var(--indigo),var(--teal));border-radius:2px}
+  .osc{background:var(--soft);border-radius:16px;padding:20px 14px;text-align:center;border:1px solid #ddd8ff;position:relative;z-index:1}
+  .osn{display:inline-flex;width:42px;height:42px;border-radius:50%;background:var(--indigo);color:#fff;font-size:.8rem;font-weight:900;align-items:center;justify-content:center;margin-bottom:12px}
+  .osc .sico{font-size:1.8rem;display:block;margin-bottom:9px}
+  .osc h4{font-size:.86rem;font-weight:800;margin-bottom:6px;color:var(--ink)}
+  .osc p{font-size:.7rem;color:var(--muted);line-height:1.5}
+
+  /* ── S7: Tracking ── */
+  .s7{background:linear-gradient(135deg,#14143a 0%,#24224e 100%);color:#fff}
+  .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+  .tlist{display:flex;flex-direction:column;gap:20px}
+  .ti{display:flex;gap:14px;align-items:flex-start}
+  .tnum{width:40px;height:40px;border-radius:12px;background:rgba(81,70,216,.35);display:grid;place-items:center;font-size:.85rem;font-weight:900;color:#a5b4fc;flex-shrink:0}
+  .ti h4{font-size:.92rem;font-weight:800;margin-bottom:5px}
+  .ti p{font-size:.76rem;color:rgba(255,255,255,.5);line-height:1.5}
+  .order-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:22px}
+  .oc-top{display:flex;gap:10px;align-items:center;padding:12px;background:rgba(72,174,120,.15);border-radius:12px;margin-bottom:16px}
+  .oc-top .cico{width:28px;height:28px;background:#42af70;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:.8rem;flex-shrink:0}
+  .oc-top b{font-size:.78rem}
+  .oc-top small{display:block;font-size:.6rem;color:rgba(255,255,255,.5)}
+  .prog{display:flex;justify-content:space-between;margin:12px 8px;border-top:2px solid #65bd87}
+  .prog i{width:8px;height:8px;border-radius:50%;background:#65bd87;margin-top:-5px}
+  .or{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:.68rem}
+  .or:last-child{border:none}
+  .or em{margin-left:auto;font-style:normal;font-size:.62rem;color:#a8f0e5;font-weight:700}
+
+  /* ── S8: Wallet ── */
+  .s8{background:#f8f7ff}
+  .wgrid{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+  .wlist{display:flex;flex-direction:column;gap:16px}
+  .wi{display:flex;gap:13px;align-items:flex-start;padding:16px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+  .wii{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:1.2rem;flex-shrink:0;background:#ebe8ff}
+  .wi h4{font-size:.88rem;font-weight:800;margin-bottom:4px;color:var(--ink)}
+  .wi p{font-size:.73rem;color:var(--muted);line-height:1.5}
+  .wallet-card{background:linear-gradient(135deg,var(--indigo),#7c6ee8);border-radius:22px;padding:26px;color:#fff}
+  .wc-label{font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.7;margin-bottom:6px}
+  .wc-bal{font-size:2.6rem;font-weight:900;letter-spacing:-.04em;margin-bottom:20px}
+  .wc-row{display:flex;align-items:center;gap:8px;font-size:.72rem;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+  .wc-row:last-child{border:none}
+  .wc-row span{font-size:1.1rem}
+  .wc-row em{margin-left:auto;font-style:normal;font-weight:700;font-size:.7rem}
+
+  /* ── S9: Owner Features ── */
+  .s9{background:linear-gradient(135deg,#14143a 0%,#24224e 100%);color:#fff}
+  .ogrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .oi2{display:flex;gap:14px;align-items:flex-start;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:20px}
+  .oii{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:1.4rem;flex-shrink:0}
+  .oi2 h4{font-size:.9rem;font-weight:700;margin-bottom:5px}
+  .oi2 p{font-size:.74rem;color:rgba(255,255,255,.5);line-height:1.5}
+
+  /* ── S10: Kitchen Management ── */
+  .s10{background:#fff}
+  .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+  .msteps{display:flex;flex-direction:column;gap:18px}
+  .ms{display:flex;gap:16px;align-items:flex-start}
+  .msn{width:44px;height:44px;border-radius:13px;background:var(--soft);border:2px solid #ddd8ff;display:grid;place-items:center;font-size:.82rem;font-weight:900;color:var(--indigo);flex-shrink:0}
+  .ms h4{font-size:.95rem;font-weight:800;margin-bottom:5px;color:var(--ink)}
+  .ms p{font-size:.78rem;color:var(--muted);line-height:1.55}
+  .dash{background:var(--soft);border-radius:20px;padding:22px}
+  .dt{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .dt span{font-size:.72rem;font-weight:800;color:var(--ink)}
+  .dstatus{font-size:.56rem;background:#dcf5e8;color:#2e9e5b;padding:3px 9px;border-radius:6px;font-weight:700}
+  .dr{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.65rem}
+  .dr:last-child{border:none}
+  .dr b{font-size:.68rem;color:var(--ink)}
+  .dr small{display:block;font-size:.57rem;color:var(--muted)}
+  .dr em{margin-left:auto;font-style:normal;font-size:.6rem;color:var(--teal);font-weight:700;background:#d4f5f3;padding:2px 7px;border-radius:5px}
+
+  /* ── S11: App Screens ── */
+  .s11{background:linear-gradient(135deg,#14143a 0%,#24224e 100%);color:#fff}
+  .screens{display:flex;justify-content:center;gap:16px;align-items:flex-end;margin-top:8px}
+  .scr{background:#fff;border-radius:22px;border:5px solid #2a2845;padding:15px 11px;display:flex;flex-direction:column;color:var(--ink);box-shadow:0 16px 35px rgba(0,0,0,.4)}
+  .scr-w{width:168px;height:305px}
+  .scr-sm{width:152px;height:270px;transform:translateY(18px)}
+  .scr-head{font-size:.6rem;font-weight:800;margin-bottom:11px;color:var(--ink)}
+  .se{font-size:2.8rem;text-align:center;padding:18px;background:#ffecd8;border-radius:12px;margin-bottom:9px}
+  .se.bl{background:#e8e6ff} .se.gn{background:#dcf5e8;font-size:2rem;padding:22px} .se.dk{background:#2a2845}
+  .scr b{font-size:.7rem;color:var(--ink)}
+  .scr small{font-size:.56rem;color:var(--muted);display:block;margin-top:2px}
+  .scr button{border:none;background:var(--soft);color:var(--indigo);font-size:.54rem;font-weight:700;padding:6px;border-radius:7px;margin-top:8px;cursor:pointer;font-family:'Inter',sans-serif}
+  .dkscr{background:#292746;color:#fff}
+  .dkscr .scr-head{color:#fff} .dkscr b{color:#fff} .dkscr small{color:#aaa} .dkscr button{background:#3b3860;color:#9ae7de}
+
+  /* ── S12: Thank You ── */
+  .s12{background:linear-gradient(135deg,#14143a 0%,#26246b 55%,#14143a 100%);color:#fff;align-items:center;text-align:center;overflow:hidden}
+  .s12::before{content:'';position:absolute;width:600px;height:600px;background:radial-gradient(circle,rgba(81,70,216,.3) 0%,transparent 70%);top:-180px;left:50%;transform:translateX(-50%);border-radius:50%;pointer-events:none}
+  .s12 .tyico{font-size:3.2rem;margin-bottom:18px;position:relative;z-index:1}
+  .s12 h2{font-size:3rem;font-weight:900;letter-spacing:-.05em;margin-bottom:12px;position:relative;z-index:1}
+  .s12 h2 span{color:#a5b4fc}
+  .s12 .sub{font-size:.93rem;color:rgba(255,255,255,.55);max-width:500px;line-height:1.6;margin-bottom:32px;position:relative;z-index:1}
+  .s12 .apk{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);padding:11px 22px;border-radius:50px;font-size:.82rem;font-weight:600;color:#a8f0e5;position:relative;z-index:1;text-decoration:none}
+  .s12 .sumrow{display:flex;gap:30px;margin-top:30px;justify-content:center;position:relative;z-index:1}
+  .sumbox{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:14px 20px;text-align:center}
+  .sumbox .big{font-size:1.8rem;font-weight:900;color:#a5b4fc;letter-spacing:-.03em}
+  .sumbox small{font-size:.62rem;color:rgba(255,255,255,.45);display:block;margin-top:3px}
+  .s12 .hint{margin-top:16px;font-size:.68rem;color:rgba(255,255,255,.25);position:relative;z-index:1}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- SLIDE 01: Cover -->
+  <div class="slide s1 active">
+    <div class="pill">📱 Academic Project — Cloud Kitchen App</div>
+    <h1>What Can You Do<br>in the <em>Cloud Kitchen</em> App?</h1>
+    <p>A complete feature overview of the Cloud Kitchen mobile application — built for local food discovery and kitchen management.</p>
+    <div class="roles">
+      <div class="rb"><span>🧑‍💻</span> For Customers</div>
+      <div class="rb"><span>👨‍🍳</span> For Kitchen Owners</div>
+    </div>
+    <div class="bigicon">🍽️</div>
+    <span class="nm">01 / 12</span>
+  </div>
+
+  <!-- SLIDE 02: Problem -->
+  <div class="slide s2">
+    <div class="tag itag">The Problem</div>
+    <h2>Local Food Has a Visibility Problem</h2>
+    <p class="lead dm">Home kitchens and small local cooks are invisible to people in their own neighbourhood.</p>
+    <div class="pgrid">
+      <div class="pc">
+        <div class="ico">🗺️</div>
+        <h4>No Discovery Platform</h4>
+        <p>Local home kitchens have no dedicated app where nearby customers can find them and browse their menus.</p>
+      </div>
+      <div class="pc">
+        <div class="ico">📋</div>
+        <h4>No Menu Management</h4>
+        <p>Kitchen owners have no simple way to display their daily food items, prices, and real-time availability to customers.</p>
+      </div>
+      <div class="pc">
+        <div class="ico">🔗</div>
+        <h4>Disconnected Community</h4>
+        <p>Customers miss out on affordable, fresh, home-cooked local food simply because they have no way to find it.</p>
+      </div>
+    </div>
+    <span class="nm">02 / 12</span>
+  </div>
+
+  <!-- SLIDE 03: Solution -->
+  <div class="slide s3">
+    <div class="tag ttag">Our Solution</div>
+    <h2>Cloud Kitchen — One App, Two Roles</h2>
+    <p class="lead lm">A unified mobile platform that bridges local kitchen owners and food lovers in their neighbourhood.</p>
+    <div class="sgrid">
+      <div class="si"><div class="sii ii">🔍</div><div><h4>Location-Based Discovery</h4><p>Customers can find nearby kitchens instantly using GPS-powered location search and browsing.</p></div></div>
+      <div class="si"><div class="sii it">🍽️</div><div><h4>Digital Kitchen Profile</h4><p>Owners can create a full kitchen profile with menu, photos, location, and availability status.</p></div></div>
+      <div class="si"><div class="sii ig">🛒</div><div><h4>Simple Ordering Flow</h4><p>Customers can browse menus, add items to cart, and place orders through a clean, intuitive interface.</p></div></div>
+      <div class="si"><div class="sii io">💼</div><div><h4>Kitchen Management Tools</h4><p>Owners can manage food items, pricing, and kitchen status — activate or pause anytime.</p></div></div>
+    </div>
+    <span class="nm">03 / 12</span>
+  </div>
+
+  <!-- SLIDE 04: Customer Features Overview -->
+  <div class="slide s4">
+    <div class="tag itag">For Customers</div>
+    <h2>Everything a Customer Can Do</h2>
+    <p class="lead dm">Six core features designed to make local food discovery and ordering effortless.</p>
+    <div class="cgrid">
+      <div class="cf"><div class="ico">🗺️</div><h4>Find Nearby Kitchens</h4><p>Browse local kitchens sorted by distance with ratings and cuisine type.</p><span class="chip">GPS Powered</span></div>
+      <div class="cf"><div class="ico">📋</div><h4>Browse Full Menus</h4><p>View food photos, descriptions, and prices with a clean, easy-to-read menu layout.</p><span class="chip">With Photos</span></div>
+      <div class="cf"><div class="ico">🛒</div><h4>Place an Order</h4><p>Select items from the menu, add to cart, and confirm with a simple secure checkout.</p><span class="chip">Secure Checkout</span></div>
+      <div class="cf"><div class="ico">📦</div><h4>Track Your Order</h4><p>See your order status live after placing it, from confirmed to ready.</p><span class="chip">Live Status</span></div>
+      <div class="cf"><div class="ico">🕐</div><h4>View Order History</h4><p>Access a full record of all past orders — items, total amount, and date.</p><span class="chip">Full History</span></div>
+      <div class="cf"><div class="ico">💰</div><h4>Use Demo Wallet</h4><p>Pay using the in-app demo wallet balance for a complete ordering experience.</p><span class="chip">In-App Wallet</span></div>
+    </div>
+    <span class="nm">04 / 12</span>
+  </div>
+
+  <!-- SLIDE 05: Discovery Feature Deep Dive -->
+  <div class="slide s5">
+    <div class="tag itag">Feature Deep Dive — Discovery</div>
+    <h2>Find Nearby Kitchens Instantly</h2>
+    <p class="lead dm">The app uses your GPS location to show the best local kitchens around you.</p>
+    <div class="twocol">
+      <div class="feat-list">
+        <div class="fi"><div class="fii">📍</div><div><h4>Auto Location Detection</h4><p>The app automatically detects your location and shows kitchens nearby without any manual input.</p></div></div>
+        <div class="fi"><div class="fii">⭐</div><div><h4>Ratings & Distance</h4><p>Each kitchen shows its star rating and distance in km so you can choose the best option easily.</p></div></div>
+        <div class="fi"><div class="fii">🍜</div><div><h4>Cuisine Type Filter</h4><p>Kitchens are labelled with their cuisine type — Bengali, Asian, etc. — for quick filtering.</p></div></div>
+      </div>
+      <div class="mockup">
+        <div class="mk">
+          <div class="mk-head">📍 Nearby Kitchens</div>
+          <div class="mk-row"><span class="mk-e">🍜</span><div><b>Spice & Slice</b><small>Asian · 0.8 km</small></div><em>★ 4.8</em></div>
+          <div class="mk-row"><span class="mk-e">🍛</span><div><b>Home Bowl</b><small>Bengali · 1.2 km</small></div><em>★ 4.9</em></div>
+          <div class="mk-row"><span class="mk-e">🍲</span><div><b>Curry House</b><small>Desi · 1.7 km</small></div><em>★ 4.6</em></div>
+        </div>
+      </div>
+    </div>
+    <span class="nm">05 / 12</span>
+  </div>
+
+  <!-- SLIDE 06: Ordering Flow -->
+  <div class="slide s6">
+    <div class="tag itag">Feature — Ordering</div>
+    <h2>How to Place an Order — 4 Easy Steps</h2>
+    <p class="lead dm">From opening the app to placing your order — it takes just a few taps.</p>
+    <div class="osteps">
+      <div class="osc"><div class="osn">01</div><span class="sico">📲</span><h4>Open the App</h4><p>Launch the app. Your GPS location is detected automatically.</p></div>
+      <div class="osc"><div class="osn">02</div><span class="sico">🗺️</span><h4>Select a Kitchen</h4><p>Browse nearby kitchens, check ratings, and pick one you like.</p></div>
+      <div class="osc"><div class="osn">03</div><span class="sico">🛒</span><h4>Add Items to Cart</h4><p>Browse the kitchen menu, select food items, and add them to your cart.</p></div>
+      <div class="osc"><div class="osn">04</div><span class="sico">✅</span><h4>Confirm Your Order</h4><p>Review your cart and confirm the order with secure checkout using wallet balance.</p></div>
+    </div>
+    <span class="nm">06 / 12</span>
+  </div>
+
+  <!-- SLIDE 07: Order Tracking -->
+  <div class="slide s7">
+    <div class="tag ttag">Feature — Order Tracking & History</div>
+    <h2>Track Orders & View History</h2>
+    <p class="lead lm">After placing an order, customers have full visibility into their order status and past activity.</p>
+    <div class="tgrid">
+      <div class="tlist">
+        <div class="ti"><div class="tnum">01</div><div><h4>Live Order Status</h4><p>After confirming an order, see its real-time status — Confirmed, Preparing, or Ready.</p></div></div>
+        <div class="ti"><div class="tnum">02</div><div><h4>Full Order History</h4><p>Access a complete list of all previously placed orders, including items, prices, and dates.</p></div></div>
+        <div class="ti"><div class="tnum">03</div><div><h4>Re-order Favourites</h4><p>Quickly revisit your favourite kitchens and reorder past meals with just a few taps.</p></div></div>
+      </div>
+      <div class="order-card">
+        <div class="oc-top"><div class="cico">✓</div><div><b>Order Confirmed!</b><small>Spice & Slice · ৳ 340</small></div></div>
+        <div class="prog"><i></i><i></i><i></i></div>
+        <div class="or"><span>🍜</span><div><b style="font-size:.68rem;color:#fff">Chicken Ramen</b><small>1 item · Today, 12:30</small></div><em>৳ 340</em></div>
+        <div class="or"><span>🍛</span><div><b style="font-size:.68rem;color:#fff">Home-style Curry</b><small>2 items · Yesterday</small></div><em>৳ 410</em></div>
+      </div>
+    </div>
+    <span class="nm">07 / 12</span>
+  </div>
+
+  <!-- SLIDE 08: Wallet -->
+  <div class="slide s8">
+    <div class="tag itag">Feature — Demo Wallet</div>
+    <h2>Pay with the In-App Demo Wallet</h2>
+    <p class="lead dm">Cloud Kitchen includes a built-in demo wallet so customers can experience a complete payment flow.</p>
+    <div class="wgrid">
+      <div class="wlist">
+        <div class="wi"><div class="wii">💳</div><div><h4>Wallet Balance Display</h4><p>Your current demo wallet balance is displayed clearly inside the app at all times.</p></div></div>
+        <div class="wi"><div class="wii">🔒</div><div><h4>Secure In-App Payment</h4><p>Use your wallet balance to complete orders through a simple, secure checkout process.</p></div></div>
+        <div class="wi"><div class="wii">📊</div><div><h4>Transaction History</h4><p>See a record of all wallet transactions tied to your past orders in one place.</p></div></div>
+      </div>
+      <div class="wallet-card">
+        <div class="wc-label">Demo Wallet Balance</div>
+        <div class="wc-bal">৳ 1,250</div>
+        <div class="wc-row"><span>🍜</span> Chicken Ramen — Spice & Slice<em>– ৳ 340</em></div>
+        <div class="wc-row"><span>🍛</span> Home-style Curry — Home Bowl<em>– ৳ 410</em></div>
+        <div class="wc-row"><span>🥗</span> Fresh Bowl — Spice & Slice<em>– ৳ 250</em></div>
+      </div>
+    </div>
+    <span class="nm">08 / 12</span>
+  </div>
+
+  <!-- SLIDE 09: Owner Features -->
+  <div class="slide s9">
+    <div class="tag ttag">For Kitchen Owners</div>
+    <h2>Everything a Kitchen Owner Can Do</h2>
+    <p class="lead lm">Four powerful tools to bring your home kitchen online and reach local customers.</p>
+    <div class="ogrid">
+      <div class="oi2"><div class="oii ii">🏠</div><div><h4>Create a Kitchen Profile</h4><p>Set up your kitchen with a name, image, location, cuisine type, and a short description that customers can see.</p></div></div>
+      <div class="oi2"><div class="oii it">🍜</div><div><h4>Add & Manage Menu Items</h4><p>Add food items with names, photos, and prices. Mark items as available or unavailable in real time.</p></div></div>
+      <div class="oi2"><div class="oii ig">✅</div><div><h4>Activate or Pause Kitchen</h4><p>Toggle your kitchen between Active and Paused at any time. Customers see whether you are currently open.</p></div></div>
+      <div class="oi2"><div class="oii io">📍</div><div><h4>Set Kitchen Location</h4><p>Pin your kitchen on the map so nearby customers can discover you based on their GPS location.</p></div></div>
+    </div>
+    <span class="nm">09 / 12</span>
+  </div>
+
+  <!-- SLIDE 10: Kitchen Management Flow -->
+  <div class="slide s10">
+    <div class="tag itag">Owner Flow — Kitchen Management</div>
+    <h2>How to Manage Your Kitchen — 3 Steps</h2>
+    <p class="lead dm">Getting your kitchen online and ready for customers is quick and straightforward.</p>
+    <div class="mgrid">
+      <div class="msteps">
+        <div class="ms"><div class="msn">01</div><div><h4>🏠 Set Up Your Kitchen Profile</h4><p>Add your kitchen name, photo, map location, and cuisine type. This creates your public listing that customers can find and browse.</p></div></div>
+        <div class="ms"><div class="msn">02</div><div><h4>🍜 Build & Update Your Menu</h4><p>Add food items with names, images, and prices. Update availability instantly — no delays, no hassle.</p></div></div>
+        <div class="ms"><div class="msn">03</div><div><h4>✅ Go Live — Activate Your Kitchen</h4><p>Switch your kitchen to Active when you are ready to serve. Customers nearby will be able to discover and order from you.</p></div></div>
+      </div>
+      <div class="dash">
+        <div class="dt"><span>🍲 Spice & Slice</span><span class="dstatus">● Active</span></div>
+        <div class="dr"><span style="font-size:1.2rem">🍜</span><div><b>Chicken Ramen</b><small>৳ 340</small></div><em>Available</em></div>
+        <div class="dr"><span style="font-size:1.2rem">🥗</span><div><b>Fresh Bowl</b><small>৳ 250</small></div><em>Available</em></div>
+        <div class="dr"><span style="font-size:1.2rem">🍛</span><div><b>Home Curry</b><small>৳ 180</small></div><em>Available</em></div>
+        <div class="dr"><span style="font-size:1.2rem">🍲</span><div><b>Fish Stew</b><small>৳ 220</small></div><em style="color:var(--muted);background:#f1f0f8">Paused</em></div>
+      </div>
+    </div>
+    <span class="nm">10 / 12</span>
+  </div>
+
+  <!-- SLIDE 11: App Screens -->
+  <div class="slide s11">
+    <div class="tag wtag">App Screens — Visual Preview</div>
+    <h2>A Look Inside the App</h2>
+    <p class="lead lm">Four key screens — clean, intuitive, and designed to feel familiar from the first tap.</p>
+    <div class="screens">
+      <div class="scr scr-sm">
+        <div class="scr-head">📍 Nearby Kitchens</div>
+        <div class="se">🍛</div>
+        <b>Home Bowl</b>
+        <small>★ 4.9 · 1.2 km · Bengali</small>
+        <button>View Menu →</button>
+      </div>
+      <div class="scr scr-w">
+        <div class="scr-head">📋 Kitchen Menu</div>
+        <div class="se bl">🍜</div>
+        <b>Chicken Ramen</b>
+        <small>Rich broth · ৳ 340</small>
+        <button>Add to Order +</button>
+      </div>
+      <div class="scr scr-w">
+        <div class="scr-head">✅ Order Confirmed</div>
+        <div class="se gn">✓</div>
+        <b>You're all set!</b>
+        <small>Order confirmed · Spice & Slice</small>
+        <button>Track Order →</button>
+      </div>
+      <div class="scr scr-sm dkscr">
+        <div class="scr-head">🏠 My Kitchen</div>
+        <div class="se dk">🍲</div>
+        <b>Spice & Slice</b>
+        <small>12 menu items · Active</small>
+        <button>Manage Kitchen</button>
+      </div>
+    </div>
+    <span class="nm">11 / 12</span>
+  </div>
+
+  <!-- SLIDE 12: Thank You -->
+  <div class="slide s12">
+    <div class="tyico">🙏</div>
+    <h2>Thank <span>You!</span></h2>
+    <p class="sub">Cloud Kitchen — Making local food easier to discover, order, and enjoy for everyone in the neighbourhood.</p>
+    <a class="apk" href="https://github.com/arik509/cloud-kitchen-mvp-arik/releases/download/v0.3.0-alpha/app-debug.apk">📥 Download Android APK</a>
+    <div class="sumrow">
+      <div class="sumbox"><div class="big">2</div><small>User Roles</small></div>
+      <div class="sumbox"><div class="big">10+</div><small>App Features</small></div>
+      <div class="sumbox"><div class="big">4.9★</div><small>App Rating</small></div>
+      <div class="sumbox"><div class="big">Free</div><small>For Owners</small></div>
+    </div>
+    <p class="hint">Press ← → arrow keys or use the buttons below to navigate slides</p>
+    <span class="nm">12 / 12</span>
+  </div>
+
+</div>
+
+<!-- Controls -->
+<div id="controls">
+  <button class="cb" id="pb" disabled>← Prev</button>
+  <span id="ctr">1 / 12</span>
+  <button class="cb" id="nb">Next →</button>
+  <button id="fsb">⛶ Fullscreen</button>
+</div>
+<div id="dots"></div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  const pb=document.getElementById('pb'),nb=document.getElementById('nb'),ctr=document.getElementById('ctr'),dc=document.getElementById('dots');
+  let cur=0;const tot=slides.length;
+  slides.forEach((_,i)=>{const d=document.createElement('div');d.className='dot'+(i===0?' on':'');d.onclick=()=>go(i);dc.appendChild(d);});
+  function go(i){slides[cur].classList.remove('active');slides[cur].classList.add('exit');setTimeout(()=>slides[cur].classList.remove('exit'),420);cur=i;slides[cur].classList.add('active');document.querySelectorAll('.dot').forEach((d,j)=>d.classList.toggle('on',j===cur));ctr.textContent=`${cur+1} / ${tot}`;pb.disabled=cur===0;nb.disabled=cur===tot-1;}
+  pb.onclick=()=>{if(cur>0)go(cur-1);};
+  nb.onclick=()=>{if(cur<tot-1)go(cur+1);};
+  document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowDown'){if(cur<tot-1)go(cur+1);}if(e.key==='ArrowLeft'||e.key==='ArrowUp'){if(cur>0)go(cur-1);}});
+  document.getElementById('fsb').onclick=()=>{const s=document.getElementById('stage');if(!document.fullscreenElement)s.requestFullscreen().catch(()=>{});else document.exitFullscreen();};
+  function scale(){const s=document.getElementById('stage');const sx=(window.innerWidth-40)/1280;const sy=(window.innerHeight-120)/720;s.style.transform=`scale(${Math.min(sx,sy,1)})`;}
+  window.addEventListener('resize',scale);scale();
+</script>
+</body>
+</html>
